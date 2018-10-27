@@ -1,0 +1,123 @@
+SAP Ariba Punchout Catalog Integration - Workflow Diagram
+================================================================
+
+1. PUNCHOUT INITIATION
+   ┌─────────────────┐    cXML PunchoutSetupRequest    ┌─────────────────┐
+   │   SAP Ariba     │ ──────────────────────────────► │  Punchout App   │
+   │                 │                                │                 │
+   │ • User clicks   │                                │ • Parse request │
+   │   "Punchout"    │                                │ • Validate auth │
+   │ • Generate      │                                │ • Create session│
+   │   request       │                                │ • Log activity  │
+   └─────────────────┘                                └─────────────────┘
+                                                               │
+                                                               ▼
+                                                       ┌─────────────────┐
+                                                       │ cXML Response   │
+                                                       │ • StartPage URL │
+                                                       │ • Session ID    │
+                                                       │ • Status: Success│
+                                                       └─────────────────┘
+                                                               │
+                                                               ▼
+                                                       ┌─────────────────┐
+                                                       │  User Redirect  │
+                                                       │ • Browser opens │
+                                                       │ • Catalog page  │
+                                                       │ • Session active│
+                                                       └─────────────────┘
+
+2. CATALOG BROWSING
+   ┌─────────────────┐    HTTP Requests               ┌─────────────────┐
+   │   Web Browser   │ ─────────────────────────────► │  Catalog API    │
+   │                 │                                │                 │
+   │ • Browse products│                                │ • Product list │
+   │ • Search/filter │                                │ • Cart mgmt     │
+   │ • Add to cart   │                                │ • Real-time     │
+   │ • View details  │                                │   updates       │
+   └─────────────────┘                                └─────────────────┘
+                                                               │
+                                                               ▼
+                                                       ┌─────────────────┐
+                                                       │  Cart Storage    │
+                                                       │ • Session-based │
+                                                       │ • Persistent    │
+                                                       │ • Real-time     │
+                                                       └─────────────────┘
+
+3. ORDER TRANSFER
+   ┌─────────────────┐    User clicks "Transfer"       ┌─────────────────┐
+   │   Web Browser  │ ──────────────────────────────► │  Order Handler  │
+   │                 │                                │                 │
+   │ • Review cart  │                                │ • Validate cart │
+   │ • Confirm order│                                │ • Generate cXML │
+   │ • Transfer     │                                │ • Log activity  │
+   └─────────────────┘                                └─────────────────┘
+                                                               │
+                                                               ▼
+                                                       ┌─────────────────┐
+                                                       │ cXML OrderMessage│
+                                                       │ • Cart items    │
+                                                       │ • Pricing      │
+                                                       │ • Totals       │
+                                                       └─────────────────┘
+                                                               │
+                                                               ▼
+                                                       ┌─────────────────┐
+                                                       │   SAP Ariba     │
+                                                       │                 │
+                                                       │ • Process order │
+                                                       │ • Update cart   │
+                                                       │ • Continue flow │
+                                                       └─────────────────┘
+
+4. SECURITY & LOGGING
+   ┌─────────────────┐
+   │ Security Layer  │
+   │ • HTTPS/TLS     │
+   │ • HMAC signing  │
+   │ • JWT tokens    │
+   │ • Input validation│
+   └─────────────────┘
+           │
+           ▼
+   ┌─────────────────┐
+   │ Logging System  │
+   │ • All cXML msgs │
+   │ • User actions  │
+   │ • Errors        │
+   │ • Performance   │
+   └─────────────────┘
+
+5. ERROR HANDLING
+   ┌─────────────────┐    Error occurs                ┌─────────────────┐
+   │   Any Step     │ ─────────────────────────────► │ Error Handler   │
+   │                 │                                │                 │
+   │ • Network error│                                │ • Log error     │
+   │ • Auth failure │                                │ • Generate     │
+   │ • Invalid data │                                │   error cXML    │
+   │ • System error│                                │ • Return to    │
+   └─────────────────┘                                │   Ariba         │
+                                                       └─────────────────┘
+
+================================================================
+Key Components:
+- cXML Handler: Processes all cXML messages
+- Catalog Service: Manages products and cart
+- Security Service: Handles authentication and encryption
+- Logging Service: Comprehensive audit trail
+- Web Interface: User-friendly catalog browser
+
+Security Features:
+- End-to-end HTTPS encryption
+- Message integrity verification
+- Session management
+- Input validation and sanitization
+- Comprehensive error handling
+
+Performance Features:
+- Real-time cart updates
+- Efficient product search
+- Optimized cXML generation
+- Connection pooling
+- Caching strategies

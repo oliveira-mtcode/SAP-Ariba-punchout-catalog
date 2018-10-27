@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}Catalog - SAP Ariba Punchout{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-3">
+        <!-- Filters -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>
+                    Filters
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="category-filter" class="form-label">Category</label>
+                    <select class="form-select" id="category-filter">
+                        <option value="">All Categories</option>
+                        {% for category in categories %}
+                        <option value="{{ category }}">{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="search-input" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="search-input" placeholder="Search products...">
+                </div>
+                <button class="btn btn-primary w-100" onclick="applyFilters()">
+                    <i class="fas fa-search me-2"></i>
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+
+        <!-- Cart Summary -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-shopping-cart me-2"></i>
+                    Cart Summary
+                </h6>
+            </div>
+            <div class="card-body" id="cart-summary">
+                <div class="text-center text-muted">
+                    <i class="fas fa-shopping-cart fa-2x mb-2"></i>
+                    <p>Your cart is empty</p>
+                </div>
+            </div>
+            <div class="card-footer" id="cart-actions" style="display: none;">
+                <button class="btn btn-success w-100 mb-2" onclick="transferToAriba()">
+                    <i class="fas fa-paper-plane me-2"></i>
+                    Transfer to Ariba
+                </button>
+                <button class="btn btn-outline-danger w-100" onclick="clearCart()">
+                    <i class="fas fa-trash me-2"></i>
+                    Clear Cart
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-9">
+        <!-- Products Grid -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>
+                <i class="fas fa-store me-2"></i>
+                Product Catalog
+            </h4>
+            <div class="loading" id="products-loading">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row" id="products-grid">
+            {% for product in products %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card product-card h-100">
+                    {% if product.image_url %}
+                    <img src="{{ product.image_url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="card-title">{{ product.name }}</h6>
+                        <p class="card-text text-muted small">{{ product.description }}</p>
+                        
+                        <div class="mt-auto">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="h5 text-primary mb-0">${{ "%.2f"|format(product.price) }}</span>
+                                <span class="badge bg-secondary">{{ product.category }}</span>
+                            </div>
+                            
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="qty-{{ product.id }}" value="1" min="1" max="99">
+                                <button class="btn btn-primary" onclick="addToCart('{{ product.id }}', '{{ product.name }}')">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="no-products" class="text-center py-5" style="display: none;">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No products found</h5>
+            <p class="text-muted">Try adjusting your filters or search terms.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const sessionId = '{{ session_id }}';
+    let currentProducts = {{ products | tojson }};
+
+    // Initialize cart
+    loadCart();
+
+    function loadCart() {
+        fetch(`/api/cart/${sessionId}`)
+            .then(response => response.json())
+            .then(data => {
+                cart = data;
+                updateCartDisplay();
+                updateCartSummary();
+            })
+            .catch(error => {
+                console.error('Error loading cart:', error);
+                showAlert('Error loading cart', 'danger');
+            });
+    }
+
+    function updateCartSummary() {
+        const cartSummary = document.getElementById('cart-summary');
+        const cartActions = document.getElementById('cart-actions');
+        
+        if (cart.items.length === 0) {
+            cartSummary.innerHTML = `
+                <div class="text-center text-muted">
+                    <i class="fas fa-shopping-cart fa-2x mb-2"></i>
+                    <p>Your cart is empty</p>
+                </div>
+            `;
+            cartActions.style.display = 'none';
+        } else {
+            let summaryHtml = '';
+            let total = 0;
+            
+            cart.items.forEach(item => {
+                total += item.total_price;
+                summaryHtml += `
+                    <div class="cart-item">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <small class="fw-bold">${item.product.name}</small><br>
+                                <small class="text-muted">Qty: ${item.quantity}</small>
+                            </div>
+                            <div class="text-end">
+                                <small class="fw-bold">$${item.total_price.toFixed(2)}</small><br>
+                                <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart('${item.product.id}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            summaryHtml += `
+                <hr>
+                <div class="d-flex justify-content-between fw-bold">
+                    <span>Total:</span>
+                    <span>$${total.toFixed(2)}</span>
+                </div>
+            `;
+            
+            cartSummary.innerHTML = summaryHtml;
+            cartActions.style.display = 'block';
+        }
+    }
+
+    function addToCart(productId, productName) {
+        const quantityInput = document.getElementById(`qty-${productId}`);
+        const quantity = parseInt(quantityInput.value) || 1;
+        
+        showLoading(document.getElementById('products-loading'));
+        
+        fetch(`/api/cart/${sessionId}/add`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: quantity
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading(document.getElementById('products-loading'));
+            if (data.success) {
+                showAlert(`${productName} added to cart`, 'success');
+                loadCart();
+            } else {
+                showAlert(data.message, 'warning');
+            }
+        })
+        .catch(error => {
+            hideLoading(document.getElementById('products-loading'));
+            console.error('Error adding to cart:', error);
+            showAlert('Error adding product to cart', 'danger');
+        });
+    }
+
+    function removeFromCart(productId) {
+        fetch(`/api/cart/${sessionId}/remove/${productId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('Product removed from cart', 'info');
+                loadCart();
+            } else {
+                showAlert(data.message, 'warning');
+            }
+        })
+        .catch(error => {
+            console.error('Error removing from cart:', error);
+            showAlert('Error removing product from cart', 'danger');
+        });
+    }
+
+    function clearCart() {
+        if (confirm('Are you sure you want to clear the cart?')) {
+            fetch(`/api/cart/${sessionId}/clear`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('Cart cleared', 'info');
+                    loadCart();
+                } else {
+                    showAlert(data.message, 'warning');
+                }
+            })
+            .catch(error => {
+                console.error('Error clearing cart:', error);
+                showAlert('Error clearing cart', 'danger');
+            });
+        }
+    }
+
+    function transferToAriba() {
+        if (cart.items.length === 0) {
+            showAlert('Cart is empty', 'warning');
+            return;
+        }
+
+        if (confirm('Transfer cart to SAP Ariba? This will complete your punchout session.')) {
+            // Create a form to submit to the order return endpoint
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/cxml/order-return';
+            
+            const sessionInput = document.createElement('input');
+            sessionInput.type = 'hidden';
+            sessionInput.name = 'session_id';
+            sessionInput.value = sessionId;
+            
+            form.appendChild(sessionInput);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    function applyFilters() {
+        const category = document.getElementById('category-filter').value;
+        const search = document.getElementById('search-input').value;
+        
+        showLoading(document.getElementById('products-loading'));
+        
+        let url = `/api/products?`;
+        if (category) url += `category=${encodeURIComponent(category)}&`;
+        if (search) url += `search=${encodeURIComponent(search)}&`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                hideLoading(document.getElementById('products-loading'));
+                displayProducts(data.products);
+            })
+            .catch(error => {
+                hideLoading(document.getElementById('products-loading'));
+                console.error('Error filtering products:', error);
+                showAlert('Error filtering products', 'danger');
+            });
+    }
+
+    function displayProducts(products) {
+        const productsGrid = document.getElementById('products-grid');
+        const noProducts = document.getElementById('no-products');
+        
+        if (products.length === 0) {
+            productsGrid.style.display = 'none';
+            noProducts.style.display = 'block';
+            return;
+        }
+        
+        productsGrid.style.display = 'block';
+        noProducts.style.display = 'none';
+        
+        let html = '';
+        products.forEach(product => {
+            html += `
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card product-card h-100">
+                        ${product.image_url ? 
+                            `<img src="${product.image_url}" class="card-img-top" alt="${product.name}" style="height: 200px; object-fit: cover;">` :
+                            `<div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <i class="fas fa-image fa-3x text-muted"></i>
+                            </div>`
+                        }
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="card-title">${product.name}</h6>
+                            <p class="card-text text-muted small">${product.description || ''}</p>
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="h5 text-primary mb-0">$${product.price.toFixed(2)}</span>
+                                    <span class="badge bg-secondary">${product.category || 'Uncategorized'}</span>
+                                </div>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="qty-${product.id}" value="1" min="1" max="99">
+                                    <button class="btn btn-primary" onclick="addToCart('${product.id}', '${product.name}')">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        productsGrid.innerHTML = html;
+    }
+
+    // Auto-apply filters on search input
+    document.getElementById('search-input').addEventListener('input', function() {
+        clearTimeout(this.searchTimeout);
+        this.searchTimeout = setTimeout(applyFilters, 500);
+    });
+</script>
+{% endblock %}

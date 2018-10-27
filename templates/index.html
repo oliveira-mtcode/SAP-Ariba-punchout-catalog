@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Home - SAP Ariba Punchout Catalog{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="jumbotron bg-primary text-white rounded p-5 mb-5">
+            <h1 class="display-4">
+                <i class="fas fa-handshake me-3"></i>
+                SAP Ariba Punchout Catalog
+            </h1>
+            <p class="lead">
+                Seamless B2B eProcurement integration with SAP Ariba using cXML standards.
+                Browse our catalog and transfer your selections directly to Ariba.
+            </p>
+            <hr class="my-4">
+            <p>
+                This application demonstrates a complete punchout catalog integration,
+                supporting secure communication, real-time cart transfer, and comprehensive logging.
+            </p>
+            <a class="btn btn-light btn-lg" href="/catalog" role="button">
+                <i class="fas fa-store me-2"></i>
+                Browse Catalog
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Secure Communication</h5>
+                <p class="card-text">
+                    HTTPS encryption and mutual TLS authentication ensure secure
+                    communication between your system and SAP Ariba.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-exchange-alt fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Real-time Cart Transfer</h5>
+                <p class="card-text">
+                    Seamlessly transfer your shopping cart to Ariba using
+                    standardized cXML OrderMessage format.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Comprehensive Logging</h5>
+                <p class="card-text">
+                    Full audit trail of all cXML message exchanges with
+                    detailed error capture and performance monitoring.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    How It Works
+                </h5>
+            </div>
+            <div class="card-body">
+                <ol class="list-group list-group-numbered">
+                    <li class="list-group-item d-flex justify-content-between align-items-start">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Ariba Initiates Punchout</div>
+                            SAP Ariba sends a PunchoutSetupRequest to our catalog system
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-start">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">User Browses Catalog</div>
+                            User is redirected to our catalog interface to browse products
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-start">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Cart Transfer</div>
+                            Selected items are transferred back to Ariba as cXML OrderMessage
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-start">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Order Processing</div>
+                            Ariba processes the order and completes the procurement workflow
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
