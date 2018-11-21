@@ -111,3 +111,4 @@ class TestCatalogService:
         assert "price" in mapping
         assert "supplier_part_id" in mapping
         assert mapping["id"] == product.id
+
