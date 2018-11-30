@@ -271,3 +271,4 @@ class CatalogService:
             'image_url': product.image_url,
             'specifications': product.specifications or {}
         }
+
