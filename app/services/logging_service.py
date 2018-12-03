@@ -207,3 +207,4 @@ class LoggingService:
             "success_rate": 100.0,
             "time_range": f"last_{hours}_hours"
         }
+
