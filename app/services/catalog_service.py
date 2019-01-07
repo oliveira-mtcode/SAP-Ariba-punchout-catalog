@@ -272,3 +272,4 @@ class CatalogService:
             'specifications': product.specifications or {}
         }
 
+
