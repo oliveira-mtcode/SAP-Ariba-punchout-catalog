@@ -208,3 +208,4 @@ class LoggingService:
             "time_range": f"last_{hours}_hours"
         }
 
+
