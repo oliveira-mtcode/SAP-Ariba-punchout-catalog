@@ -113,3 +113,4 @@ class TestCatalogService:
         assert mapping["id"] == product.id
 
 
+
